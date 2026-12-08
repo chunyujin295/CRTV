@@ -1,0 +1,34 @@
+{
+  "name": "cr-tv",
+  "productName": "CR-TV",
+  "version": "1.0.0",
+  "description": "CRT 图片滤镜工作台",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "package:win": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.crtv.workbench",
+    "asar": true,
+    "files": [
+      "index.html",
+      "src/**/*",
+      "desktop/main.cjs",
+      "desktop/icon.ico",
+      "doc/img/CR-TV.png"
+    ],
+    "win": {
+      "icon": "desktop/icon.ico",
+      "signExecutable": false
+    },
+    "portable": {
+      "artifactName": "CR-TV-${version}-Windows-${arch}.${ext}"
+    }
+  }
+}

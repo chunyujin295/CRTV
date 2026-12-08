@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; worker-src blob:">
+  <title>CR-TV · 图片滤镜工作台</title>
+  <link rel="icon" href="doc/img/CR-TV.png">
+  <link rel="stylesheet" href="src/workbench.css">
+  <script defer src="src/settings.js"></script>
+  <script defer src="src/renderer.js"></script>
+  <script defer src="src/workbench.js"></script>
+</head>
+<body>
+  <main id="crt-review" aria-label="CR-TV 图片滤镜工作台">
+    <header class="crt-header">
+      <div class="crt-brand">
+        <img src="doc/img/CR-TV.png" width="42" height="42" alt="">
+        <div><h1>CR-TV</h1><span>图片滤镜工作台</span></div>
+      </div>
+      <div class="crt-actions">
+        <button type="button" data-action="import">导入图片</button>
+        <button type="button" class="crt-primary" data-action="export" disabled>导出…</button>
+        <input type="file" class="crt-file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
+      </div>
+    </header>
+
+    <div class="crt-workspace">
+      <section class="crt-preview" aria-label="图片预览">
+        <div class="crt-preview-bar">
+          <div class="crt-switch" role="group" aria-label="预览方式">
+            <button type="button" data-mode="original" aria-pressed="false" disabled>原图</button>
+            <button type="button" data-mode="split" aria-pressed="true" disabled>分屏</button>
+            <button type="button" data-mode="effect" aria-pressed="false" disabled>效果</button>
+          </div>
+          <div class="crt-history" role="group" aria-label="编辑历史">
+            <button type="button" data-action="undo" disabled>撤销</button>
+            <button type="button" data-action="redo" disabled>重做</button>
+          </div>
+          <div class="crt-zoom" role="group" aria-label="预览缩放">
+            <button type="button" data-zoom="fit" aria-pressed="true" disabled>适应窗口</button>
+            <button type="button" data-zoom="actual" aria-pressed="false" disabled>100%</button>
+          </div>
+        </div>
+        <div class="crt-stage" data-preview-mode="split" aria-label="预览画布">
+          <div class="crt-stage-inner">
+            <div class="crt-empty">
+              <button type="button" class="crt-primary" data-action="pick">选择图片</button>
+              <p>或将 PNG、JPEG、WebP 拖到这里</p>
+            </div>
+            <figure class="crt-picture" aria-label="左侧原图，右侧 CRT 效果" hidden>
+              <img class="crt-original" alt="原图" draggable="false">
+              <canvas class="crt-effect" role="img" aria-label="CRT 效果图"></canvas>
+              <span class="crt-picture-label crt-left" aria-hidden="true">原图</span>
+              <span class="crt-picture-label crt-right" aria-hidden="true">CRT 效果</span>
+              <span class="crt-divider" aria-hidden="true"><span>↔</span></span>
+            </figure>
+          </div>
+        </div>
+        <div class="crt-footer">
+          <span class="crt-name" aria-live="polite">尚未导入图片</span>
+          <label class="crt-split-label" hidden>分屏位置<input type="range" class="crt-split" min="0" max="100" value="48"></label>
+          <div class="crt-preview-details"><span class="crt-preview-status" role="status"></span><span class="crt-size"></span></div>
+        </div>
+        <p class="crt-error" role="alert" hidden></p>
+      </section>
+
+      <aside class="crt-inspector" aria-label="滤镜参数">
+        <section class="crt-preset-section">
+          <div class="crt-section-heading"><h2>CRT 预设</h2><span class="crt-adjusted" aria-live="polite" hidden>已调整</span></div>
+          <div class="crt-preset-list" role="group" aria-label="CRT 预设"></div>
+          <p class="crt-preset-description" aria-live="polite"></p>
+        </section>
+        <section class="crt-parameter-section">
+          <div class="crt-section-heading"><h2>手动调节</h2><button type="button" data-action="reset" class="crt-quiet" disabled>恢复预设</button></div>
+          <div class="crt-adjust-modes" role="group" aria-label="调节方式">
+            <button type="button" data-adjust-mode="common" aria-pressed="true" aria-controls="crt-common">常用</button>
+            <button type="button" data-adjust-mode="advanced" aria-pressed="false" aria-controls="crt-advanced">高级</button>
+          </div>
+          <div id="crt-common" class="crt-controls" data-control-group="common"></div>
+          <div id="crt-advanced" hidden>
+            <label class="crt-group-field" for="crt-category">参数分组</label>
+            <select id="crt-category" class="crt-group-select"></select>
+            <div class="crt-group-panels"></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <dialog class="crt-export" aria-labelledby="crt-export-title">
+      <div class="crt-section-heading"><h2 id="crt-export-title">导出图片</h2><button type="button" data-action="close-export" aria-label="关闭导出面板">关闭</button></div>
+      <dl class="crt-export-info"><div><dt>画面</dt><dd>CRT 效果图</dd></div><div><dt>尺寸</dt><dd class="crt-export-size"></dd></div></dl>
+      <label class="crt-export-field">格式<select class="crt-format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
+      <label class="crt-export-field crt-quality-field" for="crt-jpeg-quality" hidden><span>JPEG 质量 <output>90%</output></span><input id="crt-jpeg-quality" type="range" min="1" max="100" value="90" class="crt-quality"></label>
+      <p class="crt-export-note">PNG 保留透明区域。</p>
+      <p class="crt-export-error crt-error" role="alert" hidden></p>
+      <div class="crt-export-actions"><span class="crt-export-status" role="status"></span><button type="button" class="crt-primary" data-action="save">保存图片</button></div>
+    </dialog>
+  </main>
+</body>
+</html>
