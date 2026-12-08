@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./doc/img/cr-tv.png" alt="LOGO" width="200">
+  <img src="./doc/img/CR-TV.png" alt="LOGO" width="200">
 </p>
 
 # CR-TV 图片滤镜工作台
