@@ -17,6 +17,9 @@ function createCrTvRenderer() {
 function runCrTvRenderer() {
   const previewEdge = 960;
   const tints = { green: [0.30, 1, 0.47], amber: [1, 0.71, 0.32], gray: [1, 1, 1] };
+  const lcdBackground = [155, 170, 153];
+  const lcdInk = [39, 55, 46];
+  const bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   let current;
 
   function readSource(bitmap, width, height) {
@@ -92,6 +95,77 @@ function runCrTvRenderer() {
     return (Math.imul(seed ^ (seed >>> 13), 1274126177) >>> 16) / 65535 - 0.5;
   }
 
+  function lcdPixels(bitmap, settings) {
+    const scale = Math.min(1, settings.lcdResolution / Math.max(bitmap.width, bitmap.height));
+    const columns = Math.max(1, Math.round(bitmap.width * scale));
+    const rows = Math.max(1, Math.round(bitmap.height * scale));
+    const { data } = readSource(bitmap, columns, rows);
+    const active = new Uint8Array(columns * rows);
+    const threshold = settings.lcdThreshold / 100;
+    const dither = settings.lcdDither / 100 * 0.72 * Math.min(1, 2 * Math.min(threshold, 1 - threshold));
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const cell = row * columns + column;
+        const i = cell * 4;
+        const alpha = data[i + 3] / 255;
+        const luma = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+        const light = 1 - alpha + alpha * luma;
+        const pattern = (bayer4[(row % 4) * 4 + column % 4] + 0.5) / 16 - 0.5;
+        active[cell] = threshold > 0 && light <= threshold + dither * pattern;
+      }
+    }
+    return { active, columns, rows };
+  }
+
+  function lcdAxis(length, cells, gap) {
+    const indices = new Uint16Array(length);
+    const coverage = new Float32Array(length);
+    const shade = new Float32Array(length);
+    const step = cells / length;
+    for (let position = 0; position < length; position++) {
+      const center = (position + 0.5) * step;
+      indices[position] = Math.floor(center);
+      const fraction = center - indices[position];
+      const edge = Math.min(fraction, 1 - fraction);
+      coverage[position] = gap ? Math.max(0, Math.min(1, (edge - gap) / step + 0.5)) : 1;
+      shade[position] = ((position + 0.5) * 2 / length - 1) ** 2;
+    }
+    return { indices, coverage, shade };
+  }
+
+  function paintLcd(context, bitmap, data, width, height, settings, strength) {
+    const { active, columns, rows } = lcdPixels(bitmap, settings);
+    const gap = settings.lcdGap / 200;
+    const xAxis = lcdAxis(width, columns, gap);
+    const yAxis = lcdAxis(height, rows, gap);
+    const rowsPerStrip = Math.max(1, Math.floor(393216 / width));
+    const strip = context.createImageData(width, Math.min(height, rowsPerStrip));
+    const pixels = strip.data;
+    const [red, green, blue] = lcdBackground;
+    const redInk = red - lcdInk[0];
+    const greenInk = green - lcdInk[1];
+    const blueInk = blue - lcdInk[2];
+
+    for (let top = 0; top < height; top += strip.height) {
+      const end = Math.min(height, top + strip.height);
+      for (let y = top; y < end; y++) {
+        const gridRow = yAxis.indices[y] * columns;
+        const coverageY = yAxis.coverage[y];
+        for (let x = 0; x < width; x++) {
+          const original = (y * width + x) * 4;
+          const output = ((y - top) * width + x) * 4;
+          const coverage = active[gridRow + xAxis.indices[x]] * coverageY * xAxis.coverage[x];
+          const shade = 1 - 0.025 * (xAxis.shade[x] + yAxis.shade[y]);
+          pixels[output] = data[original] * (1 - strength) + (red - redInk * coverage) * shade * strength;
+          pixels[output + 1] = data[original + 1] * (1 - strength) + (green - greenInk * coverage) * shade * strength;
+          pixels[output + 2] = data[original + 2] * (1 - strength) + (blue - blueInk * coverage) * shade * strength;
+          pixels[output + 3] = data[original + 3];
+        }
+      }
+      context.putImageData(strip, 0, top, 0, 0, width, end - top);
+    }
+  }
+
   function render(image, settings, originalSize) {
     const { bitmap, preview } = image;
     const width = originalSize ? bitmap.width : preview.width;
@@ -101,8 +175,9 @@ function runCrTvRenderer() {
     const strength = settings.strength / 100;
     const tint = tints[settings.phosphor];
     const hasMask = settings.mask !== 'none' && settings.maskAmount > 0;
-    if (!strength || !(settings.scanlines || settings.rgb || settings.glow || settings.curvature || settings.noise ||
-      settings.vignette || settings.brightness || settings.contrast || settings.saturation !== 100 || tint || hasMask)) {
+    if (!strength || !(settings.family === 'lcd' || settings.scanlines || settings.rgb || settings.glow ||
+      settings.curvature || settings.noise || settings.vignette || settings.brightness || settings.contrast ||
+      settings.saturation !== 100 || tint || hasMask)) {
       context.imageSmoothingQuality = 'high';
       context.drawImage(bitmap, 0, 0, width, height);
       return output;
@@ -111,6 +186,10 @@ function runCrTvRenderer() {
     const data = width === preview.width && height === preview.height
       ? preview.data
       : readSource(bitmap, width, height).data;
+    if (settings.family === 'lcd') {
+      paintLcd(context, bitmap, data, width, height, settings, strength);
+      return output;
+    }
     const master = strength / 100;
     const shortEdge = Math.min(width, height);
     const scan = settings.scanlines * master;

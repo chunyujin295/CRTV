@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { common, advanced, presets, presetState, isSame } = CrTvSettings;
+  const { common, advanced, lcd, presets, presetState, isSame } = CrTvSettings;
   const root = document.getElementById('crt-review');
   const find = (selector) => root.querySelector(selector);
   const action = (name) => find(`[data-action="${name}"]`);
@@ -21,6 +21,10 @@
   const modeButtons = root.querySelectorAll('[data-mode]');
   const zoomButtons = root.querySelectorAll('[data-zoom]');
   const adjustButtons = root.querySelectorAll('[data-adjust-mode]');
+  const adjustModes = find('.crt-adjust-modes');
+  const commonPanel = find('#crt-common');
+  const advancedPanel = find('#crt-advanced');
+  const lcdPanel = find('#crt-lcd');
   const groupSelect = find('.crt-group-select');
   const groupPanels = find('.crt-group-panels');
   const controls = [];
@@ -42,6 +46,7 @@
   let pendingPreview = null;
   let pendingExport = null;
   let mode = 'split';
+  let adjustMode = 'common';
   let zoom = 'fit';
   let split = 48;
   let dragPointer = null;
@@ -54,13 +59,15 @@
     groupPanels.append(panel);
     addControls(panel, group.controls);
   }
-  addControls(find('#crt-common'), common);
+  addControls(commonPanel, common);
+  addControls(lcdPanel, lcd);
 
   const presetButtons = Object.entries(presets).map(([id, preset]) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = preset.label;
     button.dataset.preset = id;
+    button.dataset.family = preset.family ?? 'crt';
     button.addEventListener('click', () => commit(presetState(id)));
     find('.crt-preset-list').append(button);
     return button;
@@ -74,7 +81,7 @@
       caption.className = 'crt-control-caption';
       const name = document.createElement('label');
       const input = document.createElement(options ? 'select' : 'input');
-      input.id = `crt-${key}`;
+      input.id = panel === lcdPanel && key === 'strength' ? 'crt-lcd-strength' : `crt-${key}`;
       name.htmlFor = input.id;
       name.textContent = label;
       caption.append(name);
@@ -115,6 +122,17 @@
     for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === state.preset));
     const description = find('.crt-preset-description');
     if (description.textContent !== presets[state.preset].description) description.textContent = presets[state.preset].description;
+    syncAdjustmentPanels();
+    syncPreviewLabels();
+  }
+
+  function syncAdjustmentPanels() {
+    const isLcd = state.family === 'lcd';
+    adjustModes.hidden = isLcd;
+    commonPanel.hidden = isLcd || adjustMode !== 'common';
+    advancedPanel.hidden = isLcd || adjustMode !== 'advanced';
+    lcdPanel.hidden = !isLcd;
+    for (const button of adjustButtons) button.setAttribute('aria-pressed', String(button.dataset.adjustMode === adjustMode));
   }
 
   function commit(next) {
@@ -144,11 +162,21 @@
   function showMode(next) {
     mode = next;
     stage.dataset.previewMode = mode;
-    const names = { original: '原图预览', split: '左侧原图，右侧 CRT 效果', effect: 'CRT 效果预览' };
-    picture.setAttribute('aria-label', names[mode]);
+    syncPreviewLabels();
     find('.crt-split-label').hidden = !image || mode !== 'split';
     for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     setSplit(split);
+  }
+
+  function syncPreviewLabels() {
+    const label = state.family === 'lcd' ? 'LCD 效果' : 'CRT 效果';
+    const names = { original: '原图预览', split: `左侧原图，右侧 ${label}`, effect: `${label}预览` };
+    picture.setAttribute('aria-label', names[mode]);
+    if (effect.getAttribute('aria-label') !== `${label}图`) {
+      effect.setAttribute('aria-label', `${label}图`);
+      find('.crt-right').textContent = label;
+      find('.crt-export-effect').textContent = `${label}图`;
+    }
   }
 
   function setSplit(value) {
@@ -360,7 +388,7 @@
     const jpeg = exportFormat.value === 'jpeg';
     const base = image.name.replace(/\.[^.]+$/, '') || 'image';
     const id = ++requestSequence;
-    pendingExport = { id, filename: `${base}-crt.${jpeg ? 'jpg' : 'png'}` };
+    pendingExport = { id, filename: `${base}-${state.family}.${jpeg ? 'jpg' : 'png'}` };
     showError(exportError);
     setExportBusy(true);
     worker.postMessage({
@@ -414,9 +442,8 @@
   for (const button of zoomButtons) button.addEventListener('click', () => setZoom(button.dataset.zoom));
   for (const button of adjustButtons) {
     button.addEventListener('click', () => {
-      find('#crt-common').hidden = button.dataset.adjustMode !== 'common';
-      find('#crt-advanced').hidden = button.dataset.adjustMode !== 'advanced';
-      for (const option of adjustButtons) option.setAttribute('aria-pressed', String(option === button));
+      adjustMode = button.dataset.adjustMode;
+      syncAdjustmentPanels();
     });
   }
   groupSelect.addEventListener('change', showGroup);

@@ -26,12 +26,20 @@ const CrTvSettings = (() => {
       range('jitter', '行抖动'), range('sync', '同步干扰')
     ] }
   ];
-  const parameters = [...common, ...advanced.flatMap((group) => group.controls)];
+  const lcdControls = [
+    range('lcdResolution', '长边像素数', 24, 180, ' px'),
+    range('lcdThreshold', '明暗阈值', 0, 100, '%'),
+    range('lcdDither', '抖动强度', 0, 100, '%'),
+    range('lcdGap', '像素间隙', 0, 40, '%')
+  ];
+  const lcd = [common[0], ...lcdControls];
+  const parameters = [...common, ...advanced.flatMap((group) => group.controls), ...lcdControls];
   const defaults = {
     strength: 100, scanlines: 47, rgb: 34, glow: 37, curvature: 23, noise: 17, vignette: 35,
     scanCount: 115, scanWidth: 42, mask: 'none', maskAmount: 50, maskDensity: 52,
     brightness: 0, contrast: 0, saturation: 100, phosphor: 'color', glowRadius: 35,
-    curveX: 100, curveY: 100, vignetteArea: 36, rgbAngle: 0, grain: 50, jitter: 44, sync: 0
+    curveX: 100, curveY: 100, vignetteArea: 36, rgbAngle: 0, grain: 50, jitter: 44, sync: 0,
+    lcdResolution: 84, lcdThreshold: 52, lcdDither: 47, lcdGap: 14
   };
   const presets = {
     soft: { label: '轻微 CRT', description: '淡扫描线 · 轻暗角', values: {
@@ -61,9 +69,10 @@ const CrTvSettings = (() => {
     weak: { label: '弱信号', description: '强颗粒 · 行错位 · 同步干扰带', values: {
       scanlines: 54, rgb: 60, glow: 26, curvature: 32, noise: 96, vignette: 51, scanCount: 100,
       brightness: -7, saturation: 69, rgbAngle: 9, grain: 86, jitter: 91, sync: 86
-    } }
+    } },
+    lcdGray: { family: 'lcd', label: '灰绿点阵 LCD', description: '灰绿反射屏 · 深色方形像素', values: {} }
   };
-  const presetState = (name) => ({ preset: name, ...defaults, ...presets[name].values });
+  const presetState = (name) => ({ preset: name, family: presets[name].family ?? 'crt', ...defaults, ...presets[name].values });
   const isSame = (left, right) => left.preset === right.preset && parameters.every(({ key }) => left[key] === right[key]);
-  return { common, advanced, presets, presetState, isSame };
+  return { common, advanced, lcd, presets, presetState, isSame };
 })();

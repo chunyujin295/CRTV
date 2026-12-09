@@ -39,7 +39,7 @@ function openWindow() {
       return;
     }
     item.setSaveDialogOptions({
-      title: '保存 CRT 图片',
+      title: '保存滤镜图片',
       defaultPath: path.join(app.getPath('pictures'), filename),
       filters: isPng ? [{ name: 'PNG 图片', extensions: ['png'] }] : [{ name: 'JPEG 图片', extensions: ['jpg', 'jpeg'] }]
     });

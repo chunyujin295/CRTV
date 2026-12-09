@@ -1,7 +1,7 @@
 {
   "name": "cr-tv",
   "productName": "CR-TV",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "CRT 图片滤镜工作台",
   "private": true,
   "main": "desktop/main.cjs",

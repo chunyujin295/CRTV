@@ -106,6 +106,7 @@ body {
   #crt-review .crt-adjusted { color: var(--subtle); font-size: 12px; }
   #crt-review .crt-preset-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
   #crt-review .crt-preset-list button { min-width: 0; padding-inline: 5px; font-size: 13px; white-space: normal; }
+  #crt-review .crt-preset-list [data-family="lcd"] { grid-column: 1 / -1; }
   #crt-review .crt-preset-description { margin-top: 7px; min-height: 1.36em; color: var(--subtle); font-size: 12px; }
   #crt-review .crt-quiet { padding: 3px 6px; min-height: 26px; color: var(--subtle); font-size: 12px; }
   #crt-review .crt-adjust-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 9px; }
@@ -113,8 +114,8 @@ body {
   #crt-review .crt-group-select { width: 100%; margin-bottom: 9px; }
   #crt-review .crt-controls { display: grid; gap: 5px; }
   #crt-review .crt-control { display: grid; gap: 1px; }
-  #crt-review [data-control-group="common"] .crt-control:first-child { border-bottom: 1px solid var(--edge); margin-bottom: 2px; padding-bottom: 6px; }
-  #crt-review [data-control-group="common"] .crt-control:first-child .crt-control-caption { font-weight: 650; }
+  #crt-review :is(#crt-common, #crt-lcd) .crt-control:first-child { border-bottom: 1px solid var(--edge); margin-bottom: 2px; padding-bottom: 6px; }
+  #crt-review :is(#crt-common, #crt-lcd) .crt-control:first-child .crt-control-caption { font-weight: 650; }
   #crt-review .crt-control select { margin-bottom: 3px; width: 100%; }
   #crt-review .crt-control-caption { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
   #crt-review output { color: var(--subtle); font-variant-numeric: tabular-nums; }

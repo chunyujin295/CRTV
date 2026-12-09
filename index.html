@@ -68,8 +68,8 @@
 
       <aside class="crt-inspector" aria-label="滤镜参数">
         <section class="crt-preset-section">
-          <div class="crt-section-heading"><h2>CRT 预设</h2><span class="crt-adjusted" aria-live="polite" hidden>已调整</span></div>
-          <div class="crt-preset-list" role="group" aria-label="CRT 预设"></div>
+          <div class="crt-section-heading"><h2>滤镜预设</h2><span class="crt-adjusted" aria-live="polite" hidden>已调整</span></div>
+          <div class="crt-preset-list" role="group" aria-label="滤镜预设"></div>
           <p class="crt-preset-description" aria-live="polite"></p>
         </section>
         <section class="crt-parameter-section">
@@ -84,13 +84,14 @@
             <select id="crt-category" class="crt-group-select"></select>
             <div class="crt-group-panels"></div>
           </div>
+          <div id="crt-lcd" class="crt-controls" data-control-group="lcd" hidden></div>
         </section>
       </aside>
     </div>
 
     <dialog class="crt-export" aria-labelledby="crt-export-title">
       <div class="crt-section-heading"><h2 id="crt-export-title">导出图片</h2><button type="button" data-action="close-export" aria-label="关闭导出面板">关闭</button></div>
-      <dl class="crt-export-info"><div><dt>画面</dt><dd>CRT 效果图</dd></div><div><dt>尺寸</dt><dd class="crt-export-size"></dd></div></dl>
+      <dl class="crt-export-info"><div><dt>画面</dt><dd class="crt-export-effect">CRT 效果图</dd></div><div><dt>尺寸</dt><dd class="crt-export-size"></dd></div></dl>
       <label class="crt-export-field">格式<select class="crt-format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
       <label class="crt-export-field crt-quality-field" for="crt-jpeg-quality" hidden><span>JPEG 质量 <output>90%</output></span><input id="crt-jpeg-quality" type="range" min="1" max="100" value="90" class="crt-quality"></label>
       <p class="crt-export-note">PNG 保留透明区域。</p>
